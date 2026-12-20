@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 export default function Header({ email }: { email?: string | null }) {
+  // email هنا هو اسم الكونسلر (من الكوكي)
   return (
     <header className="top">
       <Link href="/" className="brand" aria-label="العلا أبرود، الرئيسية">

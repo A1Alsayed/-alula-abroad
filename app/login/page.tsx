@@ -1,38 +1,9 @@
 "use client";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { useActionState } from "react";
+import { login, type LoginState } from "./actions";
 
 export default function Login() {
-  const router = useRouter();
-  const [mode, setMode] = useState<"in" | "up">("in");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [invite, setInvite] = useState("");
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setErr("");
-    setBusy(true);
-    const sb = supabaseBrowser();
-    try {
-      if (mode === "up") {
-        const { error } = await sb.auth.signUp({ email, password, options: { data: { invite: invite.trim() } } });
-        if (error) throw new Error(/database|invite/i.test(error.message) ? "كود الفريق غلط. اطلبه من مدير القسم." : error.message);
-      }
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) throw new Error(/invalid/i.test(error.message) ? "الإيميل أو كلمة السر غلط." : error.message);
-      router.replace("/");
-      router.refresh();
-    } catch (x) {
-      setErr((x as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
+  const [state, action, busy] = useActionState<LoginState, FormData>(login, {});
   return (
     <main className="login">
       <section className="art">
@@ -55,18 +26,12 @@ export default function Login() {
         </svg>
       </section>
       <section className="form">
-        <form onSubmit={submit}>
-          <h2>{mode === "in" ? "دخول الكونسلر" : "حساب كونسلر جديد"}</h2>
-          <label className="f">الإيميل<input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="ltr" /></label>
-          <label className="f">كلمة السر<input id="password" type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} className="ltr" /></label>
-          {mode === "up" && (
-            <label className="f">كود الفريق<span className="hint">بياخده الكونسلر من مدير القسم</span><input id="invite" type="text" required value={invite} onChange={(e) => setInvite(e.target.value)} className="ltr" /></label>
-          )}
-          {err && <p className="err" role="alert">{err}</p>}
-          <button className="btn" disabled={busy}>{busy ? "لحظة..." : mode === "in" ? "دخول" : "اعمل الحساب وادخل"}</button>
-          <button type="button" className="ghost" onClick={() => { setMode(mode === "in" ? "up" : "in"); setErr(""); }}>
-            {mode === "in" ? "أول مرة؟ اعمل حساب بكود الفريق" : "عندي حساب، دخول"}
-          </button>
+        <form action={action}>
+          <h2>دخول الكونسلر</h2>
+          <label className="f">اسمك<span className="hint">بيظهر على الطلاب اللي بتضيفهم</span><input name="name" type="text" autoComplete="name" required maxLength={60} /></label>
+          <label className="f">كود الفريق<span className="hint">بتاخده من مدير القسم</span><input name="code" type="text" required className="ltr" autoCapitalize="characters" autoComplete="off" /></label>
+          {state.error && <p className="err" role="alert">{state.error}</p>}
+          <button className="btn" disabled={busy}>{busy ? "لحظة..." : "دخول"}</button>
         </form>
       </section>
     </main>

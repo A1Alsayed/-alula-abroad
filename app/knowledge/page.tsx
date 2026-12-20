@@ -1,4 +1,5 @@
 import Header from "@/components/Header";
+import { counselorName } from "@/lib/counselor";
 import ReqEditor from "./ReqEditor";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TRACKS, SOURCES, RULES_REVIEWED, PLAN_YEAR } from "@/lib/data/rules";
@@ -15,8 +16,7 @@ const SCHOOL_AR = { gov: "حكومي", private_ar: "خاص عربي", british: "
 export default async function Knowledge({ searchParams }: { searchParams: Promise<{ c?: string; m?: string }> }) {
   const { c = "uk", m = "" } = await searchParams;
   const sb = await supabaseServer();
-  const [{ data: { user } }, { data: reqRows }] = await Promise.all([
-    sb.auth.getUser(),
+  const [{ data: reqRows }] = await Promise.all([
     sb.from("major_requirements").select("major,country,min_pct,plan_year,updated_at,updated_by_email").order("major"),
   ]);
   const progs = PROGRAMS.filter((p) => p.country === c && (!m || p.major === m));
@@ -24,7 +24,7 @@ export default async function Knowledge({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <Header email={user?.email} />
+      <Header email={await counselorName()} />
       <main className="page">
         <div>
           <h1>قاعدة المعرفة</h1>
@@ -34,7 +34,7 @@ export default async function Knowledge({ searchParams }: { searchParams: Promis
         <section className="sec">
           <h2>نسب التخصصات في خطة الوزارة</h2>
           <p className="small muted">الخطة بتقارن نسبة الطالب بالرقم ده. انقله من <a href={SOURCES.majorsTable.url} target="_blank" rel="noreferrer">جدول الوزارة</a>، وأي تعديل بيتطبق على كل الطلاب على طول.</p>
-          <ReqEditor rows={(reqRows ?? []).map((r) => ({ ...r, min_pct: Number(r.min_pct) }))} />
+          <ReqEditor who={await counselorName()} rows={(reqRows ?? []).map((r) => ({ ...r, min_pct: Number(r.min_pct) }))} />
         </section>
 
         <section className="sec">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Header from "@/components/Header";
+import { counselorName } from "@/lib/counselor";
 import { supabaseServer } from "@/lib/supabase/server";
 import { createStudent } from "./actions";
 import { majorByKey } from "@/lib/data/majors";
@@ -11,14 +12,13 @@ export const dynamic = "force-dynamic";
 export default async function Home({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
   const sb = await supabaseServer();
-  const { data: { user } } = await sb.auth.getUser();
   let query = sb.from("students").select("id,name,phone,status,answers,updated_at,created_by_email").order("updated_at", { ascending: false }).limit(300);
   if (q.trim()) query = query.or(`name.ilike.%${q.trim().replace(/[%,()]/g, "")}%,phone.ilike.%${q.trim().replace(/[%,()]/g, "")}%`);
   const { data: students, error } = await query;
 
   return (
     <>
-      <Header email={user?.email} />
+      <Header email={await counselorName()} />
       <main className="page">
         <div className="hero-list">
           <div>
@@ -57,7 +57,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
                       <td>{m ? `${m}${c ? ` · ${c}` : ""}` : <span className="muted">لسه</span>}</td>
                       <td className="status">{s.status}</td>
                       <td className="small">{fmtDate(s.updated_at)}</td>
-                      <td className="small muted">{s.created_by_email?.split("@")[0]}</td>
+                      <td className="small muted">{s.created_by_email}</td>
                     </tr>
                   );
                 })}

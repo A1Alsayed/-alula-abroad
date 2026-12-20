@@ -18,6 +18,12 @@ export type Answers = {
   biology: string;
   english: string;
   otherQualifications: string;
+  field: "medical" | "engineering" | "computing" | "business" | "humanities" | "unsure" | "";
+  englishTest: "ielts" | "toefl" | "none" | "";
+  igcseCount: string;
+  aLevels: string;
+  gpa: string;
+  ibPoints: string;
   ieltsOverall: string;
   ieltsMinBand: string;
   toefl: string;
@@ -48,7 +54,7 @@ export type Answers = {
 export const emptyAnswers = (): Answers => ({
   name: "", phone: "", guardianPhone: "", nationality: "kw", birthDate: "", grade: "", gradYear: "",
   schoolType: "", stream: "", percent: "", percentEstimate: false,
-  math: "", physics: "", chemistry: "", biology: "", english: "", otherQualifications: "",
+  math: "", physics: "", chemistry: "", biology: "", english: "", otherQualifications: "", field: "", englishTest: "", igcseCount: "", aLevels: "", gpa: "", ibPoints: "",
   ieltsOverall: "", ieltsMinBand: "", toefl: "", aptitude: "", aptitudeScore: "", ucat: "", sat: "",
   major1: "", major2: "", major3: "", country1: "", country2: "", country3: "", cityPref: "",
   intake: "sep", startYear: "", wantsGov: "yes", selfFund: "", budget: "", sponsor: "",

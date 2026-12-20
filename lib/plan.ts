@@ -25,8 +25,11 @@ export type Option = {
 };
 export type Exam = { name: string; current: string; target: string; status: Status; action: string };
 export type Step = { date: Date; label: string; what: string; past: boolean; approx: boolean };
+export type NextStep = { title: string; detail: string; owner: string; when: string; tone: "info" | "edge" | "no" };
 export type Plan = {
   ready: boolean;
+  nextSteps: NextStep[];
+  headline: string;
   missing: string[];
   summary: string;
   eligibility: Eligibility[];
@@ -281,7 +284,23 @@ export function buildPlan(a: Answers, reqs: Requirements, today = new Date()): P
     if (options[1]) summary += ` البديل: ${options[1].major.ar} في ${options[1].country.ar}.`;
   }
 
-  return { ready: missing.length === 0, missing, summary, eligibility: elig, options, exams, timeline, documents, costs, alerts };
+  // ---------- الخطوات الجاية ----------
+  const nextSteps: NextStep[] = [];
+  const fmt = (d: Date) => d.toLocaleDateString("ar-KW-u-nu-latn", { day: "numeric", month: "long" });
+  if (!englishOk) nextSteps.push({ title: "يبدأ كورس IELTS في العلا", detail: `الهدف ${target.toFixed(1)} وكل band 5.5 على الأقل`, owner: "الكونسلر", when: "الأسبوع ده", tone: "no" });
+  else if ((ieltsOverall ?? 0) < target) nextSteps.push({ title: "يرفع درجة IELTS", detail: `دلوقتي ${ieltsOverall ?? "؟"} والجامعة عايزة ${target.toFixed(1)}`, owner: "الطالب", when: "خلال ٣ شهور", tone: "edge" });
+  if (options.some((o) => o.major.aptitude) && a.aptitude !== "done" && kw && govWanted) nextSteps.push({ title: "يحجز اختبار القدرات", detail: "مطلوب للتخصص ده في خطة البعثات", owner: "الطالب وولي الأمر", when: "قبل مارس", tone: "edge" });
+  if (medUk && n(a.ucat) === null) nextSteps.push({ title: "يحضّر UCAT", detail: "كورس UCAT في العلا، والاختبار في الصيف", owner: "الكونسلر", when: "يبدأ دلوقتي", tone: "edge" });
+  const nextDated = timeline.find((s) => !s.past && s.label !== "الأسبوع ده");
+  if (anyFoundation) nextSteps.push({ title: "نجهّز طلب Foundation مع الشريك", detail: "INTO أو Study Group أو Kaplan، ٣ جامعات", owner: "الكونسلر", when: nextDated ? fmt(nextDated.date) : "قريب", tone: "info" });
+  else if (nextDated) nextSteps.push({ title: nextDated.what, detail: nextDated.label, owner: "الكونسلر", when: fmt(nextDated.date), tone: "info" });
+  nextSteps.push({ title: "يجهّز الأوراق الأساسية", detail: "جواز سفر ساري، كشف الدرجات، خطاب شخصي", owner: "الطالب", when: "الشهر ده", tone: "info" });
+
+  const headline = options[0]
+    ? `${options[0].track === "original" ? "بعثة أصلية" : options[0].trackAr} لـ${options[0].major.ar} في ${options[0].country.ar}${options[0].route === "foundation" ? "، عن طريق سنة Foundation" : options[0].route === "direct" ? "، دخول مباشر" : ""} تبدأ ${a.intake === "jan" ? "يناير" : "سبتمبر"} ${start.getFullYear()}`
+    : "";
+
+  return { ready: missing.length === 0, nextSteps: nextSteps.slice(0, 3), headline, missing, summary, eligibility: elig, options, exams, timeline, documents, costs, alerts };
 }
 
 export { MAJORS, COUNTRIES };

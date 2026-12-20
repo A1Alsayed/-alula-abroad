@@ -5,65 +5,106 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { createStudent } from "./actions";
 import { majorByKey } from "@/lib/data/majors";
 import { countryByKey } from "@/lib/data/countries";
-import { fmtDate } from "@/lib/labels";
+import { normStatus, STATUS_COLOR } from "@/lib/labels";
+import { readiness } from "@/lib/questions";
+import { emptyAnswers, type Answers } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+const PIPE = ["جديد", "بيجاوب الأسئلة", "الخطة جاهزة", "بيقدّم", "اتقبل"];
+
+function ago(d: string) {
+  const days = Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
+  return days <= 0 ? "النهارده" : days === 1 ? "امبارح" : days < 30 ? `من ${days} يوم` : new Date(d).toLocaleDateString("ar-KW-u-nu-latn", { day: "numeric", month: "short" });
+}
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
   const sb = await supabaseServer();
-  let query = sb.from("students").select("id,name,phone,status,answers,updated_at,created_by_email").order("updated_at", { ascending: false }).limit(300);
-  if (q.trim()) query = query.or(`name.ilike.%${q.trim().replace(/[%,()]/g, "")}%,phone.ilike.%${q.trim().replace(/[%,()]/g, "")}%`);
-  const { data: students, error } = await query;
+  let query = sb.from("students").select("id,name,phone,status,answers,updated_at,created_by_email").order("updated_at", { ascending: false }).limit(500);
+  const term = q.trim().replace(/[%,()]/g, "");
+  if (term) query = query.or(`name.ilike.%${term}%,phone.ilike.%${term}%`);
+  const { data, error } = await query;
+  const who = await counselorName();
+  const students = (data ?? []).map((s) => ({ ...s, status: normStatus(s.status), a: { ...emptyAnswers(), ...(s.answers || {}) } as Answers }));
+  const by = (st: string) => students.filter((s) => s.status === st);
+  const week = students.filter((s) => Date.now() - new Date(s.updated_at).getTime() < 7 * 86400000).length;
+  const kpis = [
+    { n: students.length, t: "كل الطلاب", c: "var(--ink)" },
+    { n: by("بيجاوب الأسئلة").length + by("جديد").length, t: "لسه بيجاوبوا", c: "var(--teal)" },
+    { n: by("الخطة جاهزة").length + by("بيقدّم").length, t: "خطتهم جاهزة أو بيقدّموا", c: "var(--indigo)" },
+    { n: by("اتقبل").length + by("سافر").length, t: "اتقبلوا أو سافروا", c: "var(--red)" },
+  ];
+  const archived = [...by("سافر"), ...by("متوقف")];
 
   return (
     <>
-      <Header email={await counselorName()} />
+      <Header email={who} active="students" />
       <main className="page">
-        <div className="hero-list">
+        <div className="dash-head">
           <div>
-            <h1>ملفات الطلاب</h1>
-            <p className="muted">كل طالب ليه ملف: أسئلته، وخطته، وحالته. افتح الملف وكمّل من مكان ما وقفت.</p>
+            <span className="eyebrow">لوحة الطلاب</span>
+            <h1>أهلاً{who ? ` ${who}` : ""}، {week ? `اتشغل على ${week} ملف الأسبوع ده` : "يلا نبدأ"}</h1>
           </div>
-          <form action={createStudent}><button className="btn red">+ طالب جديد</button></form>
+          <div className="dash-tools">
+            <form role="search" className="row" style={{ gap: 8 }}>
+              <input type="search" name="q" defaultValue={q} placeholder="دوّر بالاسم أو التليفون" aria-label="بحث" />
+            </form>
+            <form action={createStudent}><button className="btn">+ طالب جديد</button></form>
+          </div>
         </div>
-
-        <form className="row" role="search">
-          <input type="search" name="q" defaultValue={q} placeholder="دوّر بالاسم أو رقم التليفون" aria-label="بحث" style={{ maxWidth: 420 }} />
-          <button className="ghost">بحث</button>
-        </form>
 
         {error && <p className="err">{error.message}</p>}
 
-        {students && students.length === 0 ? (
+        <div className="kpis">{kpis.map((k) => <div key={k.t} className="kpi" style={{ ["--c" as string]: k.c }}><b>{k.n}</b><span>{k.t}</span></div>)}</div>
+
+        {students.length === 0 ? (
           <div className="card empty">
-            <svg viewBox="0 0 260 140" aria-hidden="true"><rect x="40" y="30" width="180" height="96" rx="12" fill="#EEEDF5"/><rect x="60" y="50" width="90" height="10" rx="5" fill="#2C2B72"/><rect x="60" y="70" width="140" height="8" rx="4" fill="#D9D8E6"/><rect x="60" y="86" width="120" height="8" rx="4" fill="#D9D8E6"/><circle cx="200" cy="36" r="18" fill="#D61F35"/><path d="M193 36h14M200 29v14" stroke="#fff" strokeWidth="3" strokeLinecap="round"/></svg>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/ula-symbol.svg" alt="" width={70} height={83} />
             <h2>{q ? "مفيش طالب بالاسم ده" : "لسه مفيش طلاب"}</h2>
-            <p className="muted">{q ? "جرّب جزء من الاسم أو رقم التليفون." : "ابدأ أول ملف، وجاوب الأسئلة مع الطالب، والخطة هتطلع جنبك وانت بتكتب."}</p>
+            <p className="muted">{q ? "جرّب جزء من الاسم أو رقم التليفون." : "ابدأ أول ملف، وجاوب الأسئلة مع الطالب واحد واحد، والخطة هتتبني وانت ماشي."}</p>
             {!q && <form action={createStudent}><button className="btn">ابدأ أول طالب</button></form>}
           </div>
         ) : (
-          <div className="card scroll" style={{ padding: 0 }}>
-            <table className="stack">
-              <thead><tr><th>الطالب</th><th>التخصص والدولة</th><th>الحالة</th><th>آخر تعديل</th><th>الكونسلر</th></tr></thead>
-              <tbody>
-                {students?.map((s) => {
-                  const a = (s.answers || {}) as Record<string, string>;
-                  const m = majorByKey(a.major1)?.ar;
-                  const c = countryByKey(a.country1)?.ar;
-                  return (
-                    <tr key={s.id}>
-                      <td><Link href={`/students/${s.id}`}><b>{s.name || "طالب بدون اسم"}</b></Link>{s.phone && <div className="small muted ltr">{s.phone}</div>}</td>
-                      <td>{m ? `${m}${c ? ` · ${c}` : ""}` : <span className="muted">لسه</span>}</td>
-                      <td className="status">{s.status}</td>
-                      <td className="small">{fmtDate(s.updated_at)}</td>
-                      <td className="small muted">{s.created_by_email}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="board" aria-label="مراحل الطلاب">
+              {PIPE.map((st) => {
+                const list = by(st);
+                return (
+                  <section key={st} className="col" aria-label={st}>
+                    <div className="col-h"><span><span className="dot" style={{ ["--c" as string]: STATUS_COLOR[st] }} />{st}</span><span className="n">{list.length}</span></div>
+                    {list.length === 0 && <div className="col-empty">مفيش حد هنا</div>}
+                    {list.map((s) => {
+                      const m = majorByKey(s.a.major1)?.ar;
+                      const c = countryByKey(s.a.country1)?.ar;
+                      const r = readiness(s.a);
+                      const href = st === "جديد" || st === "بيجاوب الأسئلة" ? `/students/${s.id}` : `/students/${s.id}/plan`;
+                      return (
+                        <Link key={s.id} href={href} className="scard">
+                          <b>{s.name || "طالب بدون اسم"}</b>
+                          <div className="meta">
+                            {m ? <span className="pill indigo">{m}</span> : <span className="pill">لسه مااختارش تخصص</span>}
+                            {c && <span className="pill teal">{c}</span>}
+                          </div>
+                          {(st === "جديد" || st === "بيجاوب الأسئلة") && <div className="bar" aria-label={`الملف ${r}% جاهز`}><i style={{ width: `${r}%` }} /></div>}
+                          <div className="foot"><span>{s.created_by_email || ""}</span><span>{ago(s.updated_at)}</span></div>
+                        </Link>
+                      );
+                    })}
+                  </section>
+                );
+              })}
+            </div>
+            {archived.length > 0 && (
+              <div className="panel">
+                <b style={{ fontFamily: "var(--display)" }}>سافروا أو متوقفين ({archived.length})</b>
+                <div className="archive">{archived.map((s) => (
+                  <Link key={s.id} href={`/students/${s.id}/plan`} className="pill" style={{ textDecoration: "none" }}>{s.name || "بدون اسم"} · {s.status}</Link>
+                ))}</div>
+              </div>
+            )}
+          </>
         )}
       </main>
     </>

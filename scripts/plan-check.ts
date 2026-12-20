@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { buildPlan } from "../lib/plan";
 import { emptyAnswers } from "../lib/types";
+import { visibleQuestions, readiness, QUESTIONS } from "../lib/questions";
 
 const today = new Date(2026, 11, 20);
 const base = { ...emptyAnswers(), name: "تجربة", schoolType: "gov" as const, stream: "sci" as const, percent: "92", grade: "12" as const, birthDate: "2009-03-01" };
@@ -27,4 +28,17 @@ assert.notEqual(lit.eligibility.find((e) => e.track === "original")?.status, "ok
 
 const txt = JSON.stringify([p, low, lit]);
 assert.ok(!/عمولة|commission|%\s*من الرسوم/i.test(txt), "مفيش عمولات تظهر في الخطة");
+// الأسئلة المتفرعة
+const ids = (x: Partial<typeof base>) => visibleQuestions({ ...emptyAnswers(), ...x }).map((q) => q.id);
+assert.ok(ids({ schoolType: "british" }).includes("british") && !ids({ schoolType: "british" }).includes("percent"), "البريطاني بيفتح IGCSE مش النسبة");
+assert.ok(ids({ schoolType: "gov" }).includes("percent") && !ids({ schoolType: "gov" }).includes("american"));
+assert.ok(!ids({ nationality: "other" }).includes("wantsGov"), "غير الكويتي مايتسألش عن البعثة");
+assert.ok(ids({ nationality: "kw", major1: "medicine", country1: "uk" }).includes("ucat"));
+assert.ok(!ids({ nationality: "kw", major1: "business", country1: "uk" }).includes("ucat"));
+const fieldQ = QUESTIONS.find((q) => q.id === "field")!;
+assert.ok(fieldQ.kind === "choice" && !fieldQ.options({ ...emptyAnswers(), stream: "lit" }).some((o) => o.value === "medical"), "الأدبي مايشوفش الطبي");
+const m1 = QUESTIONS.find((q) => q.id === "major1")!;
+assert.ok(m1.kind === "choice" && m1.options({ ...emptyAnswers(), field: "medical" }).every((o) => o.value !== "business"));
+assert.ok(readiness(emptyAnswers()) < 30);
+assert.ok(p.nextSteps.length >= 1 && p.headline.includes("بريطانيا"));
 console.log("plan-check: كل الاختبارات عدّت ✓");

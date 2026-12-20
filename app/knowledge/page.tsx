@@ -24,7 +24,7 @@ export default async function Knowledge({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <Header email={await counselorName()} />
+      <Header email={await counselorName()} active="knowledge" />
       <main className="page">
         <div>
           <h1>قاعدة المعرفة</h1>

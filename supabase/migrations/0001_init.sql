@@ -39,7 +39,7 @@ create policy "counselors add reqs" on public.major_requirements for insert to a
 create policy "counselors edit reqs" on public.major_requirements for update to authenticated using (true) with check (true);
 create policy "counselors delete reqs" on public.major_requirements for delete to authenticated using (true);
 
-create or replace function public.touch_updated_at() returns trigger language plpgsql as $$
+create or replace function public.touch_updated_at() returns trigger language plpgsql set search_path = public as $$
 begin new.updated_at := now(); return new; end $$;
 create trigger students_touch before update on public.students for each row execute function public.touch_updated_at();
 create trigger reqs_touch before update on public.major_requirements for each row execute function public.touch_updated_at();
@@ -56,5 +56,5 @@ begin
   new.email_confirmed_at := coalesce(new.email_confirmed_at, now());
   return new;
 end $$;
-drop trigger if exists check_invite on auth.users;
 create trigger check_invite before insert on auth.users for each row execute function public.check_invite();
+revoke execute on function public.check_invite() from public, anon, authenticated;

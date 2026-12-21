@@ -1,4 +1,5 @@
 import type { CountryKey, SchoolType } from "./data/countries";
+import type { Ucas } from "./ucas";
 
 export type Answers = {
   name: string;
@@ -49,6 +50,7 @@ export type Answers = {
   specialNeeds: string;
   siblingsAbroad: string;
   counselorNotes: string;
+  ucas?: Ucas;
 };
 
 export const emptyAnswers = (): Answers => ({

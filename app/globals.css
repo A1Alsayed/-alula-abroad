@@ -293,3 +293,10 @@ th{font-family:var(--display);font-weight:500;color:var(--muted);font-size:13px;
 .opts.c3 .opt-c .tick{position:absolute;top:14px;inset-inline-end:14px}
 .known dl{max-height:52vh;overflow:auto}
 .building{isolation:isolate}.building::after{z-index:-1}
+.ucas{display:flex;flex-direction:column;gap:14px}
+.ucas-t input[type=text],.ucas-t select{min-height:40px;padding:6px 10px;font-size:14px}
+.ucas-t td{vertical-align:middle}
+.ucas-t input[type=radio]{width:20px;height:20px;accent-color:var(--red)}
+.ucas-steps{list-style:none;margin:0;padding:0}
+.ucas-steps li{border-bottom:1px dashed var(--line)}
+.ucas-steps .check{align-items:flex-start;padding:6px 0}

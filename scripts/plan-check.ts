@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { buildPlan } from "../lib/plan";
 import { emptyAnswers } from "../lib/types";
+import { suggestChoices, ucasWarnings, emptyUcas, parentLetter } from "../lib/ucas";
 import { visibleQuestions, readiness, QUESTIONS } from "../lib/questions";
 
 const today = new Date(2026, 11, 20);
@@ -41,4 +42,15 @@ const m1 = QUESTIONS.find((q) => q.id === "major1")!;
 assert.ok(m1.kind === "choice" && m1.options({ ...emptyAnswers(), field: "medical" }).every((o) => o.value !== "business"));
 assert.ok(readiness(emptyAnswers()) < 30);
 assert.ok(p.nextSteps.length >= 1 && p.headline.includes("بريطانيا"));
+// UCAS
+const med = suggestChoices({ ...base, major1: "medicine", country1: "uk" });
+assert.equal(med.length, 5);
+assert.deepEqual(med.map((c) => c.tier), ["طموح", "طموح", "متوازن", "متوازن", "آمن"]);
+assert.ok(med.filter((c) => c.medical).length <= 4 && !med[4].medical, "الطب ٤ بحد أقصى والخامسة مش طب");
+const u = emptyUcas({ ...base, major1: "accounting", country1: "uk" });
+u.choices.forEach((c) => (c.medical = true));
+assert.ok(ucasWarnings(u).some((w) => w.includes("بيسمح")));
+u.firm = 4; u.insurance = 0; u.choices[4].status = "conditional"; u.choices[0].status = "conditional";
+assert.ok(ucasWarnings(u).some((w) => w.includes("أصعب")));
+assert.ok(parentLetter("سارة", u).includes("Firm") && !/إسلام/.test(parentLetter("سارة", u)));
 console.log("plan-check: كل الاختبارات عدّت ✓");

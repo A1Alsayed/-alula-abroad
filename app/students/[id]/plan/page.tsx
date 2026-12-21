@@ -3,6 +3,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import PrintButton from "./PrintButton";
 import StatusSelect from "./StatusSelect";
+import UcasPanel from "./UcasPanel";
 import { counselorName } from "@/lib/counselor";
 import { supabaseServer } from "@/lib/supabase/server";
 import { buildPlan, type Option, type Status } from "@/lib/plan";
@@ -17,6 +18,7 @@ export const dynamic = "force-dynamic";
 const ROUTE_AR = { direct: "دخول مباشر", foundation: "سنة Foundation الأول", depends: "حسب الجامعة" } as const;
 const ELIG_COLOR: Record<Status, string> = { ok: "var(--ok)", edge: "var(--yellow)", no: "var(--red)", unknown: "#C9C9D1" };
 const TABS = [["summary", "الخلاصة"], ["options", "الخيارات"], ["unis", "الجامعات"], ["exams", "الاختبارات"], ["timeline", "الجدول الزمني"], ["docs", "الأوراق والتكلفة"], ["elig", "الأهلية للبعثة"]];
+const UCAS_TAB = ["ucas", "UCAS"];
 const PRIVATE = (s: string) => s.startsWith("احتياجات خاصة") || s.includes("فيزا قبل");
 
 function reqRows(o: Option, a: Answers) {
@@ -79,6 +81,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
     : plan.eligibility[2].status === "ok" ? "عن طريق الضم" : a.nationality === "other" ? "على حسابه" : "محتاج مراجعة";
   const nextDate = plan.timeline.find((t) => !t.past);
   const [main, ...alts] = plan.options;
+  const hasUk = plan.options.some((o) => o.country.key === "uk");
   const wa = [
     `خطة ${name} من العلا أبرود`,
     plan.headline,
@@ -116,7 +119,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
           </div>
         </section>
 
-        <nav className="tabs" aria-label="أقسام الخطة">{TABS.map(([k, t]) => <a key={k} href={`#${k}`}>{t}</a>)}</nav>
+        <nav className="tabs" aria-label="أقسام الخطة">{(hasUk ? [...TABS.slice(0, 3), UCAS_TAB, ...TABS.slice(3)] : TABS).map(([k, t]) => <a key={k} href={`#${k}`}>{t}</a>)}</nav>
 
         <section id="summary" className="psec">
           <header><h2>الخطوات الجاية</h2><span className="small muted">أهم ٣ حاجات تتعمل دلوقتي</span></header>
@@ -183,6 +186,13 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
           ))}
           <p className="note">شروط الجامعات من {UNI_DATA_SOURCE}. لازم تتأكد من بوابة الشريك قبل ما تتقال للطالب.</p>
         </section>
+
+        {hasUk && (
+          <section id="ucas" className="psec no-print">
+            <header><h2>ملف UCAS (بريطانيا)</h2><span className="small muted">الرغبات، الردود، والتثبيت. الدخول دايماً من ucas.com مش من روابط Saml/Login</span></header>
+            <UcasPanel id={id} answers={a} />
+          </section>
+        )}
 
         <section id="exams" className="psec">
           <header><h2>الاختبارات</h2></header>

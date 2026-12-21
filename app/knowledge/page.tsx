@@ -8,6 +8,7 @@ import { PARTNERS } from "@/lib/data/partners";
 import { PROGRAMS, UNI_DATA_SOURCE } from "@/lib/data/universities";
 import { majorByKey } from "@/lib/data/majors";
 import { fmtDate } from "@/lib/labels";
+import { STAGES_UCAS, OFFER_GUIDE, MAX_MEDICAL } from "@/lib/ucas";
 
 export const dynamic = "force-dynamic";
 const ROUTE_AR = { direct: "مباشر", foundation: "Foundation", depends: "حسب الجامعة" } as const;
@@ -117,6 +118,29 @@ export default async function Knowledge({ searchParams }: { searchParams: Promis
             </div>
           )}
         </section>
+        <div className="sec" id="ucas">
+          <h2>دليل UCAS (بكالوريوس بريطانيا)</h2>
+          <p className="small">UCAS هي البوابة الموحدة للتقديم على البكالوريوس في بريطانيا: طلب واحد فيه بيانات الطالب ومؤهلاته والخطاب الشخصي والتوصية، ولحد 5 رغبات. الماجستير والدكتوراه غالباً بالتقديم المباشر على موقع الجامعة.</p>
+          <div className="grid2">
+            <div className="opt">
+              <b>الرغبات الخمسة</b>
+              <ul className="small"><li>٢ طموح: شروطها أعلى من مستوى الطالب بشوية.</li><li>٢ متوازن: مطابقة لمؤهلاته.</li><li>١ آمن: شروطها أقل لضمان مقعد.</li><li>الطب والأسنان والبيطري: {MAX_MEDICAL} رغبات بحد أقصى، والخامسة تخصص علمي قريب.</li></ul>
+            </div>
+            <div className="opt">
+              <b>روابط الدخول (Saml/Login)</b>
+              <p className="small">الروابط اللي شكلها accounts.ucas.com/Saml/Login?samlContext=… دي جلسة دخول مؤقتة، مافيهاش بيانات الطالب، وبتبوظ بعد دقايق أو لو اتفتحت من جهاز تاني. ماتبعتهاش واتساب. وجّه الطالب لـ ucas.com ثم Sign in.</p>
+            </div>
+          </div>
+          <div className="scroll"><table className="stack">
+            <thead><tr><th>المرحلة</th><th>المهمة</th></tr></thead>
+            <tbody>{STAGES_UCAS.map((s) => <tr key={s.key}><td data-l="المرحلة"><b>{s.stage}</b></td><td data-l="المهمة">{s.task}</td></tr>)}</tbody>
+          </table></div>
+          <div className="scroll"><table className="stack">
+            <thead><tr><th>العرض أو القرار</th><th>معناه</th><th>المطلوب</th></tr></thead>
+            <tbody>{OFFER_GUIDE.map((o) => <tr key={o.k}><td data-l="القرار"><b>{o.k}</b></td><td data-l="معناه" className="small">{o.what}</td><td data-l="المطلوب" className="small">{o.todo}</td></tr>)}</tbody>
+          </table></div>
+          <p className="note">المصدر: دليل UCAS الداخلي لـ ULA Center. متابعة كل طالب (الرغبات، الردود، Firm و Insurance، ورسالة ولي الأمر) في صفحة خطته تحت تبويب UCAS.</p>
+        </div>
       </main>
     </>
   );
